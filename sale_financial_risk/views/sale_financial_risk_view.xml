@@ -13,4 +13,53 @@
             </pivot>
         </field>
     </record>
+    <record id="sale_risk_line_tree" model="ir.ui.view">
+        <field name="name">sale.order.line.risk.tree</field>
+        <field name="model">sale.order.line</field>
+        <field name="priority">999</field>
+        <field name="arch" type="xml">
+            <tree create="0" edit="0" delete="0">
+                <field name="order_id" widget="many2one" />
+                <field name="product_id" />
+                <field name="name" optional="hide" />
+                <field name="product_uom_qty" width="96px" />
+                <field name="product_uom" optional="hide" />
+                <field name="qty_delivered" optional="hide" />
+                <field name="qty_invoiced" />
+                <field name="risk_invoice_ids" widget="many2many_tags" />
+                <button
+                    name="action_open_risk_invoices"
+                    type="object"
+                    icon="fa-external-link"
+                    title="Open linked invoices and credit notes"
+                    attrs="{'invisible': [('risk_invoice_ids', '=', [])]}"
+                />
+                <field name="company_currency_id" invisible="1" />
+                <field name="risk_amount" optional="hide" />
+                <field name="risk_currency_id" width="135px" />
+                <field
+                    name="risk_residual"
+                    digits="[16,4]"
+                    decoration-bf="1"
+                    sum="Net balance"
+                />
+            </tree>
+        </field>
+    </record>
+    <record id="sale_risk_line_search" model="ir.ui.view">
+        <field name="name">sale.order.line.risk.search</field>
+        <field name="model">sale.order.line</field>
+        <field name="priority">999</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="order_id" />
+                <field name="product_id" />
+                <filter
+                    name="net_risk"
+                    string="Contributing items"
+                    domain="[('risk_amount', '!=', 0)]"
+                />
+            </search>
+        </field>
+    </record>
 </odoo>

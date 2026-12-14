@@ -69,7 +69,7 @@ class TestOverdueRisk(TransactionCase):
             lambda line: line.account_id == self.receivable
         )
 
-    def _invoice(self, amount, days=0):
+    def _invoice(self, amount, days=0, draft=False, **values):
         """Create a source document with a known payment-term maturity."""
         move = self.env["account.move"].create(
             {
@@ -78,6 +78,7 @@ class TestOverdueRisk(TransactionCase):
                 "invoice_date": self.date,
                 "invoice_payment_term_id": False,
                 "invoice_date_due": self.date + timedelta(days=days),
+                **values,
                 "invoice_line_ids": [
                     Command.create(
                         {
@@ -91,13 +92,12 @@ class TestOverdueRisk(TransactionCase):
             }
         )
         # Synthetic tax-free lines do not meet local e-invoicing rules.
-        move.with_context(check_exception=False)._post()
+        if not draft:
+            move.with_context(check_exception=False)._post()
         return move.line_ids.filtered(lambda line: line.account_id == self.receivable)
 
-    def _action(self):
-        return self.partner.with_context(
-            open_risk_field="risk_invoice_unpaid"
-        ).open_risk_pivot_info()
+    def _action(self, field="risk_invoice_unpaid"):
+        return self.partner.with_context(open_risk_field=field).open_risk_pivot_info()
 
     def test_currency_and_neutral_items(self):
         currency = self.env["res.currency"].create(
@@ -194,12 +194,47 @@ class TestOverdueRisk(TransactionCase):
         self.assertFalse(unrelated.risk_source_documents)
         self.assertFalse((unrelated | original)._risk_neutral_ids())
 
-    def test_other_risk_buttons_keep_pivots(self):
-        for field in ("risk_invoice_open", "risk_invoice_draft"):
-            action = self.partner.with_context(
-                open_risk_field=field
-            ).open_risk_pivot_info()
-            self.assertEqual(action["view_mode"], "pivot")
+    def test_not_yet_due_keeps_today_and_future_only(self):
+        self._invoice(30)
+        due_today = self._invoice(10, days=10)
+        credit = self._invoice(-4, days=12)
+        self._invoice(20, draft=True)
+        action = self._action("risk_invoice_open")
+        self.assertEqual(action["view_mode"], "tree,form")
+        lines = self.env["account.move.line"].search(action["domain"])
+        self.assertEqual(lines, due_today | credit)
+        self.assertEqual(sum(lines.mapped("risk_residual")), 6)
+        self.assertEqual(self.partner.risk_invoice_open, 6)
+        self.assertEqual(
+            credit.action_open_risk_invoices()["res_id"], credit.move_id.id
+        )
+
+    def test_draft_uses_company_residual_and_links_unnumbered_invoice(self):
+        currency = self.env["res.currency"].create(
+            {"name": "XRD", "symbol": "XRD", "rounding": 0.0001}
+        )
+        for day, rate in [(self.date, 0.1), (fields.Date.today(), 0.2)]:
+            self.env["res.currency.rate"].create(
+                {
+                    "currency_id": currency.id,
+                    "name": day - timedelta(days=1),
+                    "rate": rate,
+                }
+            )
+        self.partner.write(
+            {"credit_currency": "manual", "manual_credit_currency_id": currency.id}
+        )
+        line = self._invoice(
+            10, draft=True, currency_id=currency.id, invoice_origin="SO-test"
+        )
+        self._invoice(50)
+        action = self._action("risk_invoice_draft")
+        self.assertEqual(action["view_mode"], "tree,form")
+        self.assertEqual(self.env["account.move.line"].search(action["domain"]), line)
+        self.assertAlmostEqual(line.risk_residual, self.partner.risk_invoice_draft)
+        self.assertNotEqual(line.risk_residual, line.amount_residual_currency)
+        self.assertIn("SO-test", line.risk_source_documents)
+        self.assertEqual(line.action_open_risk_invoices()["res_id"], line.move_id.id)
 
     def test_accounting_access(self):
         line = self._entry(15)

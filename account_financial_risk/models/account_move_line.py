@@ -34,6 +34,7 @@ class AccountMoveLine(models.Model):
 
     @api.depends(
         "risk_currency_id",
+        "parent_state",
         "account_id",
         "currency_id",
         "amount_residual",
@@ -44,6 +45,11 @@ class AccountMoveLine(models.Model):
         for line in self:
             if not line.partner_id or not line.currency_id or not line.account_id:
                 line.risk_residual = 0.0
+                continue
+            if line.parent_state in ("draft", "proforma", "proforma2"):
+                line.risk_residual = line.partner_id._company_amount_in_risk_currency(
+                    line.amount_residual, line.company_id
+                )
                 continue
             line.risk_residual = line.partner_id._get_amount_in_risk_currency(
                 {
@@ -126,31 +132,28 @@ class AccountMoveLine(models.Model):
         return terms
 
     @api.depends_context("lang")
-    @api.depends("move_id", "risk_date", "matched_debit_ids", "matched_credit_ids")
+    @api.depends(
+        "move_id.name",
+        "move_id.invoice_origin",
+        "risk_date",
+        "matched_debit_ids",
+        "matched_credit_ids",
+    )
     def _compute_risk_source_documents(self):
         """Show the original term dates even when a transfer has no maturity."""
         for line in self:
-            line.risk_source_documents = (
-                ", ".join(
-                    f"{term.move_id.name} ({format_date(self.env, term.risk_date)})"
-                    for term in line._risk_invoice_lines()
-                )
-                or False
-            )
+            documents = []
+            for term in line._risk_invoice_lines():
+                move = term.move_id
+                name = move.name
+                if not name or name == "/":
+                    name = _("Draft #%s", move.id)
+                    if move.invoice_origin:
+                        name = f"{name} · {move.invoice_origin}"
+                documents.append(f"{name} ({format_date(self.env, term.risk_date)})")
+            line.risk_source_documents = ", ".join(documents) or False
 
     def action_open_risk_invoices(self):
         """Open the linked document or all invoices behind a combined transfer."""
         self.ensure_one()
-        invoices = self._risk_invoice_lines().move_id
-        if len(invoices) == 1:
-            return invoices.get_formview_action()
-        return {
-            "name": _("Linked invoices and credit notes"),
-            "type": "ir.actions.act_window",
-            "res_model": "account.move",
-            "views": [
-                (self.env.ref("account.view_invoice_tree").id, "tree"),
-                (False, "form"),
-            ],
-            "domain": [("id", "in", invoices.ids)],
-        }
+        return self._risk_invoice_lines().move_id._risk_invoice_action()

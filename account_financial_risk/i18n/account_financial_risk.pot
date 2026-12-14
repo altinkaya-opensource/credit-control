@@ -525,34 +525,40 @@ msgstr ""
 
 #. module: account_financial_risk
 #. odoo-python
-#: code:addons/account_financial_risk/models/account_move_line.py:0
+#: code:addons/account_financial_risk/models/account_invoice.py:0
 msgid "Linked invoices and credit notes"
 msgstr ""
 
 #. module: account_financial_risk
 #. odoo-python
-#: code:addons/account_financial_risk/models/res_partner.py:0
+#: code:addons/account_financial_risk/models/account_move_line.py:0
 #, python-format
-msgid "Overdue balance (%s)"
+msgid "Draft #%s"
 msgstr ""
 
 #. module: account_financial_risk
-#: model_terms:ir.ui.view,arch_db:account_financial_risk.overdue_risk_line_tree
+#. odoo-python
+#: code:addons/account_financial_risk/models/res_partner.py:0
+msgid "No matching items. Clear the filters to include zero balances."
+msgstr ""
+
+#. module: account_financial_risk
+#: model_terms:ir.ui.view,arch_db:account_financial_risk.invoice_risk_line_tree
 msgid "Open linked invoices and credit notes"
 msgstr ""
 
 #. module: account_financial_risk
-#: model_terms:ir.ui.view,arch_db:account_financial_risk.overdue_risk_line_tree
+#: model_terms:ir.ui.view,arch_db:account_financial_risk.invoice_risk_line_tree
 msgid "Net balance"
 msgstr ""
 
 #. module: account_financial_risk
-#: model_terms:ir.ui.view,arch_db:account_financial_risk.overdue_risk_line_search
+#: model_terms:ir.ui.view,arch_db:account_financial_risk.invoice_risk_line_search
 msgid "Contributing items"
 msgstr ""
 
 #. module: account_financial_risk
-#: model_terms:ir.ui.view,arch_db:account_financial_risk.overdue_risk_line_search
+#: model_terms:ir.ui.view,arch_db:account_financial_risk.invoice_risk_line_search
 msgid "Hide zero balances and offsetting reversal pairs in the risk currency."
 msgstr ""
 

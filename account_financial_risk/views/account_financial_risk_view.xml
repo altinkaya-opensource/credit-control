@@ -12,8 +12,8 @@
             </pivot>
         </field>
     </record>
-    <record id="overdue_risk_line_tree" model="ir.ui.view">
-        <field name="name">account.move.line.overdue.risk.tree</field>
+    <record id="invoice_risk_line_tree" model="ir.ui.view">
+        <field name="name">account.move.line.invoice.risk.tree</field>
         <field name="model">account.move.line</field>
         <field name="priority">999</field>
         <field name="arch" type="xml">
@@ -21,7 +21,11 @@
                 <field name="move_id" widget="many2one" />
                 <field name="date" optional="hide" />
                 <field name="date_maturity" optional="hide" />
-                <field name="risk_date" decoration-warning="not date_maturity" />
+                <field
+                    name="risk_date"
+                    width="150px"
+                    decoration-warning="not date_maturity"
+                />
                 <field name="risk_source_documents" class="text-wrap" />
                 <button
                     name="action_open_risk_invoices"
@@ -47,8 +51,8 @@
             </tree>
         </field>
     </record>
-    <record id="overdue_risk_line_search" model="ir.ui.view">
-        <field name="name">account.move.line.overdue.risk.search</field>
+    <record id="invoice_risk_line_search" model="ir.ui.view">
+        <field name="name">account.move.line.invoice.risk.search</field>
         <field name="model">account.move.line</field>
         <field name="priority">999</field>
         <field name="arch" type="xml">

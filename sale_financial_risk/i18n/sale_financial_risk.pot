@@ -85,6 +85,36 @@ msgid "Risk Amount"
 msgstr ""
 
 #. module: sale_financial_risk
+#: model:ir.model.fields,field_description:sale_financial_risk.field_sale_order_line__risk_currency_id
+msgid "Risk Currency"
+msgstr ""
+
+#. module: sale_financial_risk
+#: model:ir.model.fields,field_description:sale_financial_risk.field_sale_order_line__risk_residual
+msgid "Risk contribution"
+msgstr ""
+
+#. module: sale_financial_risk
+#: model:ir.model.fields,field_description:sale_financial_risk.field_sale_order_line__risk_invoice_ids
+msgid "Linked invoices and credit notes"
+msgstr ""
+
+#. module: sale_financial_risk
+#: model_terms:ir.ui.view,arch_db:sale_financial_risk.sale_risk_line_tree
+msgid "Open linked invoices and credit notes"
+msgstr ""
+
+#. module: sale_financial_risk
+#: model_terms:ir.ui.view,arch_db:sale_financial_risk.sale_risk_line_tree
+msgid "Net balance"
+msgstr ""
+
+#. module: sale_financial_risk
+#: model_terms:ir.ui.view,arch_db:sale_financial_risk.sale_risk_line_search
+msgid "Contributing items"
+msgstr ""
+
+#. module: sale_financial_risk
 #: model_terms:ir.ui.view,arch_db:sale_financial_risk.financial_risk_sale_order_line_pivot_view
 msgid "Sale lines"
 msgstr ""
