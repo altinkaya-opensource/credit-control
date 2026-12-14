@@ -7,7 +7,7 @@ from dateutil.relativedelta import relativedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
-from odoo.tools.misc import str2bool
+from odoo.tools.misc import format_amount, str2bool
 
 
 class ResPartner(models.Model):
@@ -479,6 +479,8 @@ class ResPartner(models.Model):
         if not open_risk_field:
             return  # pragma: no cover
         model_name, domain = self._get_field_risk_model_domain(open_risk_field)
+        if open_risk_field == "risk_invoice_unpaid":
+            return self._open_overdue_risk_lines(domain)
         view_name = "financial_risk_{}_pivot_view".format(model_name.replace(".", "_"))
         view_id = (
             self.env["ir.model.data"]
@@ -497,6 +499,32 @@ class ResPartner(models.Model):
             "type": "ir.actions.act_window",
             "context": self.env.context,
             "domain": domain,
+        }
+
+    def _open_overdue_risk_lines(self, domain):
+        """Keep the same aging domain, with a removable filter for net contributors."""
+        self.ensure_one()
+        lines = self.env["account.move.line"].search(domain)
+        amount = sum(lines.mapped("risk_residual"))
+        view = self.env.ref("account_financial_risk.overdue_risk_line_tree")
+        search = self.env.ref("account_financial_risk.overdue_risk_line_search")
+        return {
+            "name": _(
+                "Overdue balance (%s)",
+                format_amount(self.env, amount, self.risk_currency_id),
+            ),
+            "type": "ir.actions.act_window",
+            "res_model": "account.move.line",
+            "view_mode": "tree,form",
+            "view_id": view.id,
+            "views": [(view.id, "tree"), (False, "form")],
+            "search_view_id": [search.id, "search"],
+            "domain": domain,
+            "context": dict(
+                self.env.context,
+                search_default_net_risk=1,
+                risk_neutral_ids=lines._risk_neutral_ids(),
+            ),
         }
 
     def _get_financial_risk_lines(self):
