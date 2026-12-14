@@ -39,6 +39,21 @@ class AccountMove(models.Model):
                 round=False,
             )
 
+    def _risk_invoice_action(self):
+        """Open the invoice or credit notes linked to one risk line."""
+        if len(self) == 1:
+            return self.get_formview_action()
+        return {
+            "name": _("Linked invoices and credit notes"),
+            "type": "ir.actions.act_window",
+            "res_model": "account.move",
+            "views": [
+                (self.env.ref("account.view_invoice_tree").id, "tree"),
+                (False, "form"),
+            ],
+            "domain": [("id", "in", self.ids)],
+        }
+
     def risk_exception_msg(self):
         self.ensure_one()
         partner = self.partner_id.commercial_partner_id

@@ -87,6 +87,42 @@ class SaleOrderLine(models.Model):
         store=True,
         index=True,
     )
+    risk_currency_id = fields.Many2one(
+        related="risk_partner_id.risk_currency_id", compute_sudo=False
+    )
+    risk_residual = fields.Float(
+        string="Risk contribution", compute="_compute_risk_residual"
+    )
+    risk_invoice_ids = fields.Many2many(
+        comodel_name="account.move",
+        string="Linked invoices and credit notes",
+        compute="_compute_risk_invoice_ids",
+    )
+
+    @api.depends("risk_amount", "risk_currency_id", "company_id")
+    def _compute_risk_residual(self):
+        """Convert the stored uninvoiced amount at the same rate as the card."""
+        for line in self:
+            line.risk_residual = (
+                line.risk_partner_id._company_amount_in_risk_currency(
+                    line.risk_amount, line.company_id
+                )
+                if line.risk_amount and line.risk_partner_id
+                else 0.0
+            )
+
+    @api.depends("invoice_lines.move_id.state")
+    def _compute_risk_invoice_ids(self):
+        """Only show billing documents linked to this specific order line."""
+        for line in self:
+            line.risk_invoice_ids = line.invoice_lines.move_id.filtered(
+                lambda move: move.state != "cancel" and move.is_sale_document()
+            )
+
+    def action_open_risk_invoices(self):
+        """Open the invoices already issued for this order line."""
+        self.ensure_one()
+        return self.risk_invoice_ids._risk_invoice_action()
 
     @api.depends(
         "state",

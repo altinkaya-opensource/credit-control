@@ -466,11 +466,71 @@ msgstr "Toplam Risk Tutarı"
 #. module: account_financial_risk
 #: model:ir.model.fields,field_description:account_financial_risk.field_account_bank_statement_line__risk_currency_id
 #: model:ir.model.fields,field_description:account_financial_risk.field_account_move__risk_currency_id
+#: model:ir.model.fields,field_description:account_financial_risk.field_account_move_line__risk_currency_id
 #: model:ir.model.fields,field_description:account_financial_risk.field_account_payment__risk_currency_id
 #: model:ir.model.fields,field_description:account_financial_risk.field_res_partner__risk_currency_id
 #: model:ir.model.fields,field_description:account_financial_risk.field_res_users__risk_currency_id
 msgid "Risk Currency"
 msgstr "Risk Para Birimi"
+
+#. module: account_financial_risk
+#: model:ir.model.fields,field_description:account_financial_risk.field_account_move_line__risk_residual
+msgid "Risk contribution"
+msgstr "Riske Etkisi"
+
+#. module: account_financial_risk
+#: model:ir.model.fields,field_description:account_financial_risk.field_account_move_line__risk_date
+msgid "Risk date"
+msgstr "Riske Esas Tarih"
+
+#. module: account_financial_risk
+#: model:ir.model.fields,help:account_financial_risk.field_account_move_line__risk_date
+msgid "The entry date is used when the journal item has no due date."
+msgstr "Yevmiye kaleminde vade tarihi yoksa kayıt tarihi kullanılır."
+
+#. module: account_financial_risk
+#: model:ir.model.fields,field_description:account_financial_risk.field_account_move_line__risk_source_documents
+msgid "Linked invoices and credit notes (due date)"
+msgstr "Bağlı Fatura / Kredi Notu (Vade)"
+
+#. module: account_financial_risk
+#. odoo-python
+#: code:addons/account_financial_risk/models/account_invoice.py:0
+msgid "Linked invoices and credit notes"
+msgstr "Bağlı Faturalar ve Kredi Notları"
+
+#. module: account_financial_risk
+#. odoo-python
+#: code:addons/account_financial_risk/models/account_move_line.py:0
+#, python-format
+msgid "Draft #%s"
+msgstr "Taslak #%s"
+
+#. module: account_financial_risk
+#. odoo-python
+#: code:addons/account_financial_risk/models/res_partner.py:0
+msgid "No matching items. Clear the filters to include zero balances."
+msgstr "Eşleşen kalem yok. Sıfır tutarlı kalemleri de görmek için filtreleri kaldırın."
+
+#. module: account_financial_risk
+#: model_terms:ir.ui.view,arch_db:account_financial_risk.invoice_risk_line_tree
+msgid "Open linked invoices and credit notes"
+msgstr "Bağlı faturaları ve kredi notlarını aç"
+
+#. module: account_financial_risk
+#: model_terms:ir.ui.view,arch_db:account_financial_risk.invoice_risk_line_tree
+msgid "Net balance"
+msgstr "Net Bakiye"
+
+#. module: account_financial_risk
+#: model_terms:ir.ui.view,arch_db:account_financial_risk.invoice_risk_line_search
+msgid "Contributing items"
+msgstr "Bakiyeyi oluşturan kalemler"
+
+#. module: account_financial_risk
+#: model_terms:ir.ui.view,arch_db:account_financial_risk.invoice_risk_line_search
+msgid "Hide zero balances and offsetting reversal pairs in the risk currency."
+msgstr "Risk para biriminde bakiyesi sıfır olan kalemleri ve birbirini kapatan ters kayıt çiftlerini gizler."
 
 #. module: account_financial_risk
 #: model:ir.model.fields,field_description:account_financial_risk.field_res_partner__risk_exception

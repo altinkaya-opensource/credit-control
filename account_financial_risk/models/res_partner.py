@@ -7,7 +7,7 @@ from dateutil.relativedelta import relativedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
-from odoo.tools.misc import str2bool
+from odoo.tools.misc import format_amount, str2bool
 
 
 class ResPartner(models.Model):
@@ -344,12 +344,8 @@ class ResPartner(models.Model):
             if reg["partner_id"][0] not in self.ids:
                 continue  # pragma: no cover
             account = self.env["account.account"].browse(reg["account_id"][0])
-            vals["risk_invoice_draft"] += account.company_id.currency_id._convert(
-                reg["amount_residual"],
-                self.risk_currency_id,
-                account.company_id,
-                fields.Date.context_today(self),
-                round=False,
+            vals["risk_invoice_draft"] += self._company_amount_in_risk_currency(
+                reg["amount_residual"], account.company_id
             )
         for reg in groups["open"]["read_group"]:
             if reg["partner_id"][0] not in self.ids:
@@ -373,10 +369,16 @@ class ResPartner(models.Model):
             return group["amount_residual_currency"]
         elif acc_currency_id == risk_currency_id:
             return group["amount_residual"]
-        return account.company_id.currency_id._convert(
-            group["amount_residual"],
+        return self._company_amount_in_risk_currency(
+            group["amount_residual"], account.company_id
+        )
+
+    def _company_amount_in_risk_currency(self, amount, company):
+        """Use the same unrounded conversion for the card and its individual lines."""
+        return company.currency_id._convert(
+            amount,
             self.risk_currency_id,
-            account.company_id,
+            company,
             fields.Date.context_today(self),
             round=False,
         )
@@ -479,6 +481,19 @@ class ResPartner(models.Model):
         if not open_risk_field:
             return  # pragma: no cover
         model_name, domain = self._get_field_risk_model_domain(open_risk_field)
+        if open_risk_field in (
+            "risk_invoice_draft",
+            "risk_invoice_open",
+            "risk_invoice_unpaid",
+        ):
+            self.ensure_one()
+            lines = self.env[model_name].search(domain)
+            return self._risk_line_action(
+                lines,
+                domain,
+                "account_financial_risk.invoice_risk_line",
+                risk_neutral_ids=lines._risk_neutral_ids(),
+            )
         view_name = "financial_risk_{}_pivot_view".format(model_name.replace(".", "_"))
         view_id = (
             self.env["ir.model.data"]
@@ -497,6 +512,30 @@ class ResPartner(models.Model):
             "type": "ir.actions.act_window",
             "context": self.env.context,
             "domain": domain,
+        }
+
+    def _risk_line_action(self, lines, domain, view_prefix, **context):
+        """Show the accessible total across all pages and a removable net filter."""
+        self.ensure_one()
+        # On the partner form the checkbox provides the visible label.
+        field_name = self.env.context["open_risk_field"]
+        label = self._fields[f"{field_name}_include"]._description_string(self.env)
+        amount = format_amount(
+            self.env, sum(lines.mapped("risk_residual")), self.risk_currency_id
+        )
+        view = self.env.ref(f"{view_prefix}_tree")
+        search = self.env.ref(f"{view_prefix}_search")
+        return {
+            "name": f"{amount} · {label}",
+            "help": _("No matching items. Clear the filters to include zero balances."),
+            "type": "ir.actions.act_window",
+            "res_model": lines._name,
+            "view_mode": "tree,form",
+            "view_id": view.id,
+            "views": [(view.id, "tree"), (False, "form")],
+            "search_view_id": [search.id, "search"],
+            "domain": domain,
+            "context": dict(self.env.context, search_default_net_risk=1, **context),
         }
 
     def _get_financial_risk_lines(self):

@@ -52,13 +52,8 @@ class ResPartner(models.Model):
             company = self.env["res.company"].browse(
                 group["company_id"][0] or self.env.company.id
             )
-            company_currency = company.currency_id
-            partner.risk_sale_order = company_currency._convert(
-                group["risk_amount"],
-                partner.risk_currency_id,
-                company,
-                fields.Date.context_today(self),
-                round=False,
+            partner.risk_sale_order = partner._company_amount_in_risk_currency(
+                group["risk_amount"], company
             )
 
     @api.onchange("risk_currency_id")
@@ -80,6 +75,17 @@ class ResPartner(models.Model):
             return "sale.order.line", self._get_risk_sale_order_domain()
         else:
             return super()._get_field_risk_model_domain(field_name)
+
+    def open_risk_pivot_info(self):
+        """Load only contributing sales lines when calculating the list total."""
+        if self.env.context.get("open_risk_field") != "risk_sale_order":
+            return super().open_risk_pivot_info()
+        self.ensure_one()
+        model, domain = self._get_field_risk_model_domain("risk_sale_order")
+        lines = self.env[model].search(domain + [("risk_amount", "!=", 0)])
+        return self._risk_line_action(
+            lines, domain, "sale_financial_risk.sale_risk_line"
+        )
 
     def _get_financial_risk_lines(self):
         lines = super()._get_financial_risk_lines()
